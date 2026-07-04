@@ -1,0 +1,64 @@
+version: '3.7'
+
+services:
+  postgresql-dvd-rental-master:
+    image: docker.io/bitnami/postgresql:latest
+    container_name: postgresql-dvd-rental-master
+    restart: unless-stopped
+
+    ports:
+      - "5432:5432"
+
+    environment:
+      POSTGRESQL_REPLICATION_MODE: master
+      POSTGRESQL_REPLICATION_USER: dvd_rental_repl_user
+      POSTGRESQL_REPLICATION_PASSWORD: dvd_rental_repl_password
+      POSTGRESQL_USERNAME: dvd_rental_master_db
+      POSTGRESQL_PASSWORD: finavalentina
+      POSTGRESQL_DATABASE: dvd_rental_db
+      ALLOW_EMPTY_PASSWORD: "no"
+
+    volumes:
+      - postgresql_dvd_rental_master_data:/bitnami/postgresql
+
+    networks:
+      - sample-network
+
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U dvd_rental_master_db -d dvd_rental_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  pgadmin:
+    image: dpage/pgadmin4
+    container_name: pgadmin
+    restart: unless-stopped
+
+    ports:
+      - "5050:80"
+
+    environment:
+      PGADMIN_DEFAULT_EMAIL: pgadmin4@pgadmin.org
+      PGADMIN_DEFAULT_PASSWORD: admin
+
+    volumes:
+      - pgadmin_data:/var/lib/pgadmin
+
+    depends_on:
+      - postgresql-dvd-rental-master
+
+    networks:
+      - sample-network
+
+volumes:
+  postgresql_dvd_rental_master_data:
+    driver: local
+
+  pgadmin_data:
+    driver: local
+
+networks:
+  sample-network:
+    name: sample-network
+    driver: bridge

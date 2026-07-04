@@ -1,0 +1,70 @@
+version: '3.7'
+
+services:
+  postgresql-account-master:
+    image: docker.io/bitnami/postgresql:latest
+    container_name: postgresql-account-master
+    restart: unless-stopped
+
+    ports:
+      - "5432:5432"
+
+    environment:
+      POSTGRESQL_REPLICATION_MODE: master
+      POSTGRESQL_REPLICATION_USER: account_repl_user
+      POSTGRESQL_REPLICATION_PASSWORD: account_repl_password
+      POSTGRESQL_USERNAME: account_master_db
+      POSTGRESQL_PASSWORD: secret_password
+      POSTGRESQL_DATABASE: account_db
+      ALLOW_EMPTY_PASSWORD: "no"
+
+    volumes:
+      - postgresql_account_master_data:/bitnami/postgresql
+
+    networks:
+      - sample-network
+
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U account_master_db -d account_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  pgadmin:
+    image: dpage/pgadmin4
+    container_name: pgadmin
+    restart: unless-stopped
+
+    ports:
+      - "5050:80"
+
+    environment:
+      PGADMIN_DEFAULT_EMAIL: pgadmin4@pgadmin.org
+      PGADMIN_DEFAULT_PASSWORD: admin
+
+    volumes:
+      - pgadmin_data:/var/lib/pgadmin
+
+    depends_on:
+      - postgresql-account-master
+
+    networks:
+      - sample-network
+
+volumes:
+  postgresql_account_master_data:
+    driver: local
+
+  pgadmin_data:
+    driver: local
+
+  postgresql_funds_master_data:
+    driver: local
+
+  postgresql_transaction_master_data:
+    driver: local
+
+networks:
+  sample-network:
+    name: sample-network
+    driver: bridge
